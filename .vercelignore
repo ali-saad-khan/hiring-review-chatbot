@@ -1,0 +1,5 @@
+resumes/
+output/
+data/cache-trial/
+data/batch.log
+.env

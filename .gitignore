@@ -1,0 +1,8 @@
+.env
+resumes/
+output/
+data/
+node_modules/
+.next/
+*.tsbuildinfo
+PLAN.md
