@@ -32,7 +32,10 @@ export function useReview() {
         setRecords(saved.records);
         setUnreadable(saved.unreadable);
         setDuplicates(saved.duplicates);
-        setRows(saved.rows);
+        // Rows are recalculated, not restored: a saved row may come from an older version of the rules.
+        post('/api/report', { records: saved.records })
+          .then(async (res) => (res.ok ? setRows((await res.json()).rows) : Promise.reject()))
+          .catch(() => setNotice('Could not rebuild the ranking. Refresh to try again.'));
       }
     } catch {
       // nothing usable saved
@@ -40,7 +43,8 @@ export function useReview() {
     setRestored(true);
   }, []);
   useEffect(() => {
-    if (!restored || busy) return;
+    // Nothing is written while the ranking is still being rebuilt.
+    if (!restored || busy || (records.length && !rows.length)) return;
     try {
       sessionStorage.setItem('review', JSON.stringify({ records, unreadable, duplicates, rows }));
     } catch {
