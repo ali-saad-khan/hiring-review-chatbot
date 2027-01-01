@@ -90,24 +90,28 @@ export async function toWorkbook(rows: (Row & { rank: number })[], unreadable: U
     ranking.addRow([r.rank, r.name, r.file, cell(s.invoicing), cell(s.ar), s.arCombined, cell(s.payroll), s.vendorAp, s.degreeGate, s.excelGate, s.total, [...missing, ...r.flags].join(' | ')]).getCell(11).numFmt = '0.00';
   }
   ranking.getColumn(6).numFmt = '0.00';
-  ranking.autoFilter = 'A1:L1';
+  ranking.autoFilter = `A1:L${rows.length + 1}`;
 
-  const evidence = sheet('Evidence', [['Candidate', 28], ['Resume file', 32], ['Criterion', 22], ['Employer', 30], ['Job title', 30], ['Dates as written', 30], ['Calculated tenure', 24], ['Section', 22], ['Quote from resume', 100]]);
+  const evidence = sheet('Evidence', [['Candidate', 28], ['Resume file', 32], ['Criterion', 22], ['Employer', 30], ['Job title', 30], ['Dates as written', 30], ['Calculated tenure', 24], ['Section', 22], ['Quote from resume', 100], ['Tenure status', 22]]);
   for (const r of rows) {
     for (const job of r.facts.jobs) {
       for (const duty of job.duties) {
-        evidence.addRow([r.name, r.file, duty.type.replaceAll('_', ' '), job.employer, job.title, `${job.start.raw} – ${job.present ? 'Present' : job.end.raw}`, tenure(job).label, job.section, duty.quote]);
+        evidence.addRow([r.name, r.file, duty.type.replaceAll('_', ' '), job.employer, job.title, `${job.start.raw} – ${job.present ? 'Present' : job.end.raw}`, tenure(job).label, job.section, duty.quote, { qualifies: 'meets 12 months', too_short: 'excluded by tenure', unverified: '12 months not provable' }[tenure(job).status]]);
       }
     }
-    for (const d of r.facts.degrees) evidence.addRow([r.name, r.file, 'degree', '', '', '', '', 'Education', d.quote]);
-    for (const e of r.facts.excel) evidence.addRow([r.name, r.file, `excel (${e.kind})`, '', '', '', '', '', e.quote]);
+    for (const d of r.facts.degrees) evidence.addRow([r.name, r.file, 'degree', '', '', '', '', d.section, d.quote]);
+    for (const e of r.facts.excel) evidence.addRow([r.name, r.file, `excel (${e.kind})`, '', '', '', '', e.section, e.quote]);
   }
 
   const rules = sheet('Scoring Rules', [['Rule', 36], ['How it is applied', 140]]);
   for (const line of RULES_TEXT) rules.addRow(line).alignment = { wrapText: true, vertical: 'top' };
 
-  const skipped = sheet('Not assessed', [['Resume file', 40], ['Reason (never scored as zero)', 100]]);
-  for (const u of unreadable) skipped.addRow([u.file, u.reason]);
+  // The brief asks for three tabs, so unreadable files are listed below the ranking.
+  if (unreadable.length) {
+    ranking.addRow([]);
+    ranking.addRow(['', 'Not assessed (never scored as zero)']).font = { bold: true };
+    for (const u of unreadable) ranking.addRow(['', '', u.file, u.reason]);
+  }
 
   return book.xlsx.writeBuffer();
 }

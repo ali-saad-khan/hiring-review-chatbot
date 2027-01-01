@@ -76,6 +76,14 @@ export default function Page() {
     setAsking(false);
   }
 
+  const item = (c: Answer['claims'][number], i: number) => (
+    <li key={i}>
+      <b className={c.label.split(' ')[0]}>{c.label}</b> · {c.claim}
+      <div className="muted">{c.file}{c.section && `, ${c.section}`}</div>
+      {c.quote && <blockquote>“{c.quote}”</blockquote>}
+    </li>
+  );
+
   return (
     <main>
       <h1>Hiring review: Excel &amp; Cost Accountant</h1>
@@ -154,14 +162,13 @@ export default function Page() {
           {answer && (
             <>
               <p>{answer.summary}</p>
-              <ul>
-                {answer.claims.map((c, i) => (
-                  <li key={i}>
-                    <b className={c.label.split(' ')[0]}>{c.label}</b> · {c.claim}
-                    {c.quote && <blockquote>“{c.quote}” <span className="muted">— {c.file}, {c.section}</span></blockquote>}
-                  </li>
-                ))}
-              </ul>
+              <ul>{answer.claims.filter((c) => !c.label.startsWith('Not')).map(item)}</ul>
+              {answer.claims.some((c) => c.label.startsWith('Not')) && (
+                <details>
+                  <summary>Not found in reviewed documents ({answer.claims.filter((c) => c.label.startsWith('Not')).length})</summary>
+                  <ul>{answer.claims.filter((c) => c.label.startsWith('Not')).map(item)}</ul>
+                </details>
+              )}
             </>
           )}
         </section>

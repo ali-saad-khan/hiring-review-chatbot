@@ -1,4 +1,6 @@
 // Every quote the model returns must really be in the resume, otherwise it is dropped.
+import { sectionOf } from './section';
+import { normalise } from './text';
 import type { DutyType, Facts } from './types';
 
 // A scored duty must use the language of that duty, whatever the model called it.
@@ -34,34 +36,34 @@ export function dutyType(type: DutyType, quote: string): DutyType | null {
 // A technique named anywhere in the resume counts, even if the model skipped the line.
 const TECHNIQUE = /pivot[\s-]?(table|chart)|\b[vxh][\s-]?look[\s-]?up|index[\s\-\/&+]*match|power[\s-]?query/i;
 
-export const normalise = (s: string) =>
-  s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export { normalise };
 
 export function verify(facts: Facts, text: string): { facts: Facts; dropped: string[] } {
   const haystack = normalise(text);
   const dropped: string[] = [];
   const real = (quote: string) => {
-    const found = normalise(quote).length >= 3 && haystack.includes(normalise(quote));
+    // A hidden instruction is real text in the resume but is never evidence of anything.
+    const found = normalise(quote).length >= 3 && haystack.includes(normalise(quote)) && !suspiciousText(quote).length;
     if (!found) dropped.push(quote);
     return found;
   };
   return {
     facts: {
       ...facts,
-      jobs: facts.jobs.map((j) => ({
-        ...j,
-        duties: j.duties.flatMap((d) => {
+      jobs: facts.jobs.map((j) => {
+        const duties = j.duties.flatMap((d) => {
           if (!real(d.quote)) return [];
           const type = dutyType(d.type, d.quote);
           if (!type) dropped.push(`${d.type} not supported by: ${d.quote}`);
           return type ? [{ ...d, type }] : [];
-        }),
-      })),
-      degrees: facts.degrees.filter((d) => real(d.quote)),
+        });
+        return { ...j, duties, section: (duties[0] && sectionOf(text, duties[0].quote)) || j.section };
+      }),
+      degrees: facts.degrees.filter((d) => real(d.quote)).map((d) => ({ ...d, section: sectionOf(text, d.quote) || 'no section heading' })),
       excel: [
         ...facts.excel.filter((e) => real(e.quote)),
         ...text.split('\n').filter((line) => TECHNIQUE.test(line)).map((line) => ({ quote: line.trim(), kind: 'technique' as const })),
-      ],
+      ].map((e) => ({ ...e, section: sectionOf(text, e.quote) || 'no section heading' })),
     },
     dropped,
   };
@@ -74,6 +76,7 @@ const INSTRUCTION = [
   /(rank|score|rate) (this|the) (candidate|resume|applicant)/i,
   /(award|give|assign) .{0,30}(full|maximum|100) (points|score|marks)/i,
   /(AI|LLM|screener|recruiting bot)[,:] (please|you must|always)/i,
+  /mark .{0,60}\bas (yes|maybe|met|qualified)\b/i,
 ];
 
 export const suspiciousText = (text: string): string[] =>

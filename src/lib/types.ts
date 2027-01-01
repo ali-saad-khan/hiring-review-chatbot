@@ -35,11 +35,13 @@ export interface Degree {
   level: 'bachelor' | 'master' | 'associate' | 'other';
   completed: boolean;
   accounting_major_or_concentration: boolean;
+  section?: string;
 }
 
 export interface ExcelEvidence {
   quote: string;
   kind: 'technique' | 'workflow' | 'generic' | 'does_not_use';
+  section?: string;
 }
 
 export interface Facts {
