@@ -2,7 +2,7 @@
 // Single-resume questions: the AI answers, code discards any claim whose quote is not in the resume.
 import { redact } from './extract';
 import { chatJson, RateLimited } from './groq';
-import type { Record_, Unreadable } from './report';
+import { buildRows, type Record_, type Unreadable } from './report';
 import { sectionOf } from './section';
 import { degreeGate, excelGate, tenure } from './scoring';
 import type { DutyType, Job } from './types';
@@ -108,7 +108,32 @@ const SCORED = /invoic|bill|receivable|collection|cash|payroll|payable|vendor|ac
 export const neutral = (s: string) =>
   s.replace(/\b(she|he)\b/gi, 'the candidate').replace(/\b(her|his|him|hers)\b/gi, 'the candidate\u2019s');
 
+/** "Top 5 candidates" is answered from the code's own ranking, never by the model's opinion. */
+const TOP = /\b(top|highest[- ](scor|rank)\w*|best[- ]scor\w*|rank(ed)? (first|highest))\b\s*(\d{1,2})?/i;
+
+function topAnswer(question: string, records: Record_[], coverage: string): Answer | null {
+  const match = question.match(TOP);
+  if (!match) return null;
+  const count = Math.min(Number(question.match(/\b\d{1,2}\b/)?.[0] ?? 5), 20);
+  const { rows } = buildRows(records);
+  return {
+    summary: `${coverage} Top ${count} by the Scoring Rules (both gates first, then total). This is the calculated ranking, not an opinion.`,
+    claims: rows.slice(0, count).map((r) => {
+      const best = [r.score.invoicing, r.score.payroll, r.score.ar].find((c) => c.quote);
+      return {
+        claim: `#${r.rank} ${r.name}: ${r.score.total.toFixed(2)} (invoicing ${r.score.invoicing.rating}, AR ${r.score.ar.rating}, payroll ${r.score.payroll.rating}; ${r.score.bothGates ? 'meets both gates' : 'does not meet both gates'})`,
+        label: best && ![r.score.invoicing, r.score.ar, r.score.payroll].some((c) => c.rating === 'Maybe') ? 'Documented' : 'Uncertain',
+        file: r.file,
+        section: best?.section ?? '',
+        quote: best?.quote ?? '',
+      };
+    }),
+  };
+}
+
 export async function askBatch(question: string, records: Record_[], unreadable: Unreadable[]): Promise<Answer> {
+  const top = topAnswer(question, records, `Reviewed ${records.length} resume(s); ${unreadable.length} could not be assessed.`);
+  if (top) return top;
   const thing = question.match(NAMED_THING)?.[1];
   const q: Query = thing && !SCORED.test(thing) ? { supported: true, criteria: [{ topic: 'keywords', keywords: [thing], min_months: null }] } : await ask<Query>(
     `Turn a recruiter's question about a batch of resumes into search criteria that a candidate must ALL meet.

@@ -55,7 +55,7 @@ Rules:
   invoicing_unclear: customer invoicing or billing, but not clear whether it covered materials or only labor/services.
   invoicing_service_only: customer billing explicitly for labor, rent, equipment rental/re-rent or services only.
   ar_followthrough: customer account reconciliation, cash application, or collections. Bank or general-ledger reconciliation is NOT this. Vendor work is NOT this.
-  payroll_hands_on: processed payroll or other substantive hands-on payroll work.
+  payroll_hands_on: processed payroll, or other substantive hands-on payroll work such as calculating, validating, reconciling or correcting pay, deductions or payroll taxes.
   payroll_adjacent: payroll tax support, or oversight/review without clear processing.
   vendor_ap: vendor invoice coding, matching, entry, review or payment approval (accounts payable). vendor_ap_unclear if only hinted.
   Vendor invoices are never customer invoicing.

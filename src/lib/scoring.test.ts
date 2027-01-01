@@ -90,3 +90,12 @@ test('vendor AP from a short job is excluded, not displayed as Yes', () => {
   assert.equal(s.vendorAp, 'No');
   assert.equal(s.excludedByTenure.length, 1);
 });
+
+test('a reviewer correction recalculates points, total and gates', () => {
+  const s = score(facts(job([2020, 1], [2023, 1], 'invoicing_unclear')), [
+    { criterion: 'invoicing', from: 'Maybe', to: 'Yes', reason: 'invoice shows steel', at: '' },
+    { criterion: 'excelGate', from: 'Unverified', to: 'Met', reason: 'interview', at: '' },
+  ]);
+  assert.equal(s.total, 65);
+  assert.equal(s.excelGate, 'Met');
+});

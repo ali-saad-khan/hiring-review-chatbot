@@ -39,6 +39,11 @@ The batch is resumable; results are cached in `data/cache` by file hash.
 | `GROQ_API_KEY` | Required |
 | `APP_PASSWORD` | Password for the whole site. A deployed copy refuses to serve without it |
 
+## Reviewer corrections
+
+Open a candidate and change a rating or gate. A reason is required; the score and ranking are recalculated, and the change
+appears in the candidate's notes and the Excel Evidence tab. Corrections live in the current browser tab.
+
 ## Models and limits
 
 Open-weight models on Groq's free tier: `gpt-oss-120b` and `qwen3.8-27b` for extraction, `gpt-oss-20b` first for questions and only as a last resort for extraction.

@@ -1,6 +1,6 @@
 // Turns extracted records into ranked rows and the Excel workbook.
 import ExcelJS from 'exceljs';
-import { rank, score, tenure, type CriterionResult, type Score } from './scoring';
+import { rank, score, tenure, type Correction, type CriterionResult, type Score } from './scoring';
 import type { Facts } from './types';
 import { normalise, suspiciousText, verify } from './verify';
 
@@ -9,6 +9,7 @@ export interface Record_ {
   model: string;
   text: string;
   facts: Facts;
+  corrections?: Correction[];
 }
 
 export interface Unreadable {
@@ -23,6 +24,7 @@ export interface Row {
   facts: Facts;
   score: Score;
   flags: string[];
+  corrections: Correction[];
 }
 
 export function buildRows(records: Record_[]) {
@@ -38,8 +40,18 @@ export function buildRows(records: Record_[]) {
     const tricks = suspiciousText(record.text);
     if (tricks.length) flags.push(`Instruction-like text ignored: "${tricks.join('", "')}"`);
     if (dropped.length) flags.push(`${dropped.length} unsupported AI claim(s) discarded`);
-    const s = score(facts);
+    const corrections = record.corrections ?? [];
+    const s = score(facts, corrections);
+    flags.push(...corrections.map((c) => `Reviewer changed ${c.criterion} from ${c.from} to ${c.to}: ${c.reason} (${c.at})`));
     flags.push(...s.excludedByTenure);
+    // A possible miss by the model is shown for a person to check, never scored.
+    for (const [label, result, mention] of [
+      ['payroll', s.payroll, /(process|prepar|run|administer|reconcil)\w*[^.\n]{0,30}payroll|payroll (processing|analyst|administrator|specialist|clerk)/i],
+      ['receivables', s.ar, /accounts? receivable|\bA\/R\b|cash application/i],
+      ['customer invoicing', s.invoicing, /(customer|client|sales) invoic|invoic\w* (to )?(customers|clients)/i],
+    ] as const) {
+      if (!result.points && mention.test(record.text)) flags.push(`Check by hand: resume mentions ${label}, but no qualifying duty was read in a job of 12 months or more`);
+    }
     const inResume = facts.candidate_name && normalise(record.text).includes(normalise(facts.candidate_name));
     rows.push({
       file: record.file,
@@ -48,6 +60,7 @@ export function buildRows(records: Record_[]) {
       facts,
       score: s,
       flags,
+      corrections,
     });
   }
   for (const row of rows) {
@@ -100,6 +113,7 @@ export async function toWorkbook(rows: (Row & { rank: number })[], unreadable: U
       }
     }
     for (const d of r.facts.degrees) evidence.addRow([r.name, r.file, 'degree', '', '', '', '', d.section, d.quote]);
+    for (const c of r.corrections) evidence.addRow([r.name, r.file, `reviewer correction: ${c.criterion}`, '', '', c.at, '', '', `${c.from} -> ${c.to}: ${c.reason}`]);
     for (const e of r.facts.excel) evidence.addRow([r.name, r.file, `excel (${e.kind})`, '', '', '', '', e.section, e.quote]);
   }
 

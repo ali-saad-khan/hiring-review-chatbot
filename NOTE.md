@@ -18,7 +18,7 @@
 - Two models share the extraction, so borderline judgements may differ slightly between them.
 - Keyword questions match the exact term.
 - Batch questions about negations or comparisons ("who has no…", "who has the most…") are declined.
-- Not built: reviewer corrections (the one optional item left out).
+- The models sometimes miss a duty entirely. Where the resume mentions payroll, receivables or invoicing and none was read, the row is flagged to check by hand. A reviewer can correct a rating; the change is recorded.
 
 ## Next
-OCR for scans; reviewer corrections with a change log; a hand-labelled sample to measure precision and recall per criterion; re-reading every Maybe and top-ranked resume with the stronger model.
+OCR for scans; saving reviewer corrections for the whole team, not just the current browser tab; a hand-labelled sample to measure precision and recall per criterion; re-reading every Maybe and top-ranked resume with the stronger model.

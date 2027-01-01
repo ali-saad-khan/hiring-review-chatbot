@@ -24,6 +24,17 @@ export interface CriterionResult {
   section?: string;
 }
 
+export type Criterion = 'invoicing' | 'ar' | 'payroll' | 'degreeGate' | 'excelGate';
+
+/** A person's override. The list is kept as the record of every change. */
+export interface Correction {
+  criterion: Criterion;
+  from: string;
+  to: string;
+  reason: string;
+  at: string;
+}
+
 export interface Score {
   invoicing: CriterionResult;
   ar: CriterionResult;
@@ -129,17 +140,8 @@ function rate(jobs: Job[], rule: Rule, excluded: string[]): CriterionResult {
   return best;
 }
 
-const NOT_FINISHED = /expected|anticipated|in progress|pursuing|candidate|coursework|currently/i;
-
-/** A degree whose latest year is in the past counts as completed unless the text says otherwise. */
-function completed(d: Degree): boolean {
-  if (NOT_FINISHED.test(d.quote)) return false;
-  const years = (d.quote.match(/\b(19|20)\d{2}\b/g) ?? []).map(Number);
-  return d.completed || (years.length > 0 && Math.max(...years) < EVALUATION.year + 1 && !/present/i.test(d.quote));
-}
-
 export function degreeGate(degrees: Degree[]): Gate {
-  const bachelors = degrees.filter((d) => d.level === 'bachelor' && completed(d));
+  const bachelors = degrees.filter((d) => d.level === 'bachelor' && d.completed);
   // The words of the degree decide, not the model's flag.
   if (bachelors.some((d) => /account(ing|ancy)/i.test(d.quote) && !/minor\s+(in\s+)?account|accounting\s+minor/i.test(d.quote))) {
     return 'Met';
@@ -164,7 +166,7 @@ export function excelGate(evidence: ExcelEvidence[]): Gate {
   return 'Unverified';
 }
 
-export function score(facts: Facts): Score {
+export function score(facts: Facts, corrections: Correction[] = []): Score {
   const excluded: string[] = [];
   const invoicing = rate(facts.jobs, RULES.invoicing, excluded);
   const ar = rate(facts.jobs, RULES.ar, excluded);
@@ -175,18 +177,28 @@ export function score(facts: Facts): Score {
 
   const degree = degreeGate(facts.degrees);
   const excel = excelGate(facts.excel);
-  const arCombined = invoicing.points + ar.points;
+  const gates = { degreeGate: degree, excelGate: excel };
+  const rated = { invoicing, ar, payroll };
+  for (const c of corrections) {
+    if (c.criterion === 'degreeGate' || c.criterion === 'excelGate') gates[c.criterion] = c.to as Gate;
+    else {
+      const rating = c.to as Rating;
+      const full = RULES[c.criterion].full;
+      rated[c.criterion] = { ...rated[c.criterion], rating, points: rating === 'Yes' ? full : rating === 'Maybe' ? full / 2 : 0, reason: `Reviewer correction: ${c.reason}` };
+    }
+  }
+  const arCombined = rated.invoicing.points + rated.ar.points;
   return {
-    invoicing,
-    ar,
+    invoicing: rated.invoicing,
+    ar: rated.ar,
     arCombined,
-    payroll,
+    payroll: rated.payroll,
     vendorAp,
     vendorApEvidence,
-    degreeGate: degree,
-    excelGate: excel,
-    bothGates: degree === 'Met' && excel === 'Met',
-    total: Math.round((arCombined + payroll.points) * 100) / 100,
+    degreeGate: gates.degreeGate,
+    excelGate: gates.excelGate,
+    bothGates: gates.degreeGate === 'Met' && gates.excelGate === 'Met',
+    total: Math.round((arCombined + rated.payroll.points) * 100) / 100,
     excludedByTenure: excluded,
   };
 }

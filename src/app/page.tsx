@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Answer } from '@/lib/ask';
 import type { Record_, Row, Unreadable } from '@/lib/report';
+import type { Criterion } from '@/lib/scoring';
 
 type Loaded = Record_ & { hash: string };
 type Ranked = Row & { rank: number };
@@ -140,6 +141,16 @@ export default function Page() {
     }
   }
 
+  async function correct(file: string, criterion: Criterion, from: string, to: string) {
+    const reason = window.prompt(`Why change ${criterion} from ${from} to ${to}? This is kept with the record.`)?.trim();
+    if (!reason) return;
+    const updated = records.map((r) => (r.file === file ? { ...r, corrections: [...(r.corrections ?? []), { criterion, from, to, reason, at: new Date().toISOString().slice(0, 16).replace('T', ' ') }] } : r));
+    const res = await post('/api/report', { records: updated });
+    if (!res.ok) return setStatus('Could not apply the correction. Try again.');
+    setRecords(updated);
+    setRows((await res.json()).rows);
+  }
+
   const item = (c: Answer['claims'][number], i: number) => (
     <li key={i}>
       <b className={c.label.split(' ')[0]}>{c.label}</b> · {c.claim}
@@ -210,6 +221,17 @@ export default function Page() {
                             {found.slice(0, 4).map((e, i) => <blockquote key={i}>“{e.quote}” ({e.section})</blockquote>)}
                           </div>
                         ))}
+                        <div className="row">
+                          <span className="muted">Correct a rating:</span>
+                          {([['invoicing', 'Invoicing', r.score.invoicing.rating], ['ar', 'AR', r.score.ar.rating], ['payroll', 'Payroll', r.score.payroll.rating], ['degreeGate', 'Degree', r.score.degreeGate], ['excelGate', 'Excel', r.score.excelGate]] as const).map(([key, label, current]) => (
+                            <label key={key} className="muted">
+                              {label}{' '}
+                              <select value={current} onChange={(e) => correct(r.file, key, current, e.target.value)}>
+                                {(key.endsWith('Gate') ? ['Met', 'Unverified', 'Documented mismatch'] : ['Yes', 'Maybe', 'No']).map((o) => <option key={o}>{o}</option>)}
+                              </select>
+                            </label>
+                          ))}
+                        </div>
                         {r.flags.map((f) => <div key={f} className="muted">⚑ {f}</div>)}
                       </details>
                     </td>
