@@ -14,5 +14,6 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { border-bottom: 1px solid #edf0f4; padding: 6px 8px; text-align: left; vertical-align: top; }
 th { position: sticky; top: 0; background: #fff; }
 .Yes, .Met, .Documented { color: #067647; } .Maybe, .Unverified, .Uncertain { color: #b54708; }
+.mismatch { color: #b42318 !important; }
 blockquote { margin: 4px 0 0; padding-left: 10px; border-left: 3px solid #c8cdd6; color: #475467; font-size: 13px; }
 li { margin-bottom: 10px; }

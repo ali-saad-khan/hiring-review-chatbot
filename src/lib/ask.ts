@@ -123,7 +123,7 @@ min_months only if the question states a duration; keywords is empty unless topi
   );
   const coverage = `Reviewed ${records.length} resume(s); ${unreadable.length} could not be assessed${unreadable.length ? ` (${unreadable.map((u) => u.file).join(', ')})` : ''}.`;
   if (!q.supported || !q.criteria.length) {
-    return { summary: `I can't answer that across the batch. Ask who has invoicing, receivables, payroll, vendor payables, an accounting degree, advanced Excel, or a named skill or tool. I don't answer opinions, negations or questions about personal traits. ${coverage}`, claims: [] };
+    return { summary: `I can't answer that across the batch. Ask who has invoicing, receivables, payroll, vendor payables, an accounting degree, advanced Excel, or a named skill or tool. I don't answer opinions, negations or questions about personal traits; the ranking table shows the scores. ${coverage}`, claims: [] };
   }
 
   const rankOf: Record<Label, number> = { Documented: 0, Uncertain: 1, 'Not found in reviewed documents': 2 };

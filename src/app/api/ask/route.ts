@@ -1,5 +1,6 @@
 import { askBatch, askOne } from '@/lib/ask';
 import { RateLimited } from '@/lib/groq';
+import { asksPersonal, candidatesNamed } from '@/lib/who';
 
 export const maxDuration = 120;
 
@@ -8,11 +9,17 @@ export async function POST(request: Request) {
   if (typeof question !== 'string' || !question.trim() || !records?.length) {
     return Response.json({ error: 'Upload resumes and type a question' }, { status: 400 });
   }
+  if (asksPersonal(question)) {
+    return Response.json({ summary: 'Age, gender, nationality, photo and other personal details are ignored by this tool, so I do not answer questions about them.', claims: [] });
+  }
   try {
     // A question that names one candidate is about that candidate, whatever the dropdown says.
-    const asked = question.toLowerCase();
-    const named = records.filter((r: { facts: { candidate_name: string } }) => r.facts.candidate_name.length > 4 && asked.includes(r.facts.candidate_name.toLowerCase()));
-    const target = records.find((r: { file: string }) => r.file === file) ?? (named.length === 1 ? named[0] : undefined);
+    const selected = records.find((r: { file: string }) => r.file === file);
+    const named = selected ? [] : candidatesNamed(question, records as { file: string; facts: { candidate_name: string } }[]);
+    if (named.length > 1) {
+      return Response.json({ summary: `Several candidates match that name: ${named.map((r) => r.file).join(', ')}. Choose one in the list and ask again.`, claims: [] });
+    }
+    const target = selected ?? records.find((r: { file: string }) => r.file === named[0]?.file);
     return Response.json(target ? await askOne(question.slice(0, 500), target) : await askBatch(question.slice(0, 500), records, unreadable));
   } catch (error) {
     console.error(error);

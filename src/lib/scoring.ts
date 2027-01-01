@@ -30,6 +30,7 @@ export interface Score {
   arCombined: number;
   payroll: CriterionResult;
   vendorAp: Rating;
+  vendorApEvidence: CriterionResult;
   degreeGate: Gate;
   excelGate: Gate;
   bothGates: boolean;
@@ -169,7 +170,8 @@ export function score(facts: Facts): Score {
   const ar = rate(facts.jobs, RULES.ar, excluded);
   const payroll = rate(facts.jobs, RULES.payroll, excluded);
 
-  const vendorAp = rate(facts.jobs, RULES.vendorAp, excluded).rating;
+  const vendorApEvidence = rate(facts.jobs, RULES.vendorAp, excluded);
+  const vendorAp = vendorApEvidence.rating;
 
   const degree = degreeGate(facts.degrees);
   const excel = excelGate(facts.excel);
@@ -180,6 +182,7 @@ export function score(facts: Facts): Score {
     arCombined,
     payroll,
     vendorAp,
+    vendorApEvidence,
     degreeGate: degree,
     excelGate: excel,
     bothGates: degree === 'Met' && excel === 'Met',
