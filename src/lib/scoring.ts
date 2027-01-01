@@ -150,7 +150,7 @@ export function degreeGate(degrees: Degree[]): Gate {
   return namedOtherField ? 'Documented mismatch' : 'Unverified';
 }
 
-const LOOKUPS = /(v|x|h)[\s-]?look[\s-]?ups?|index[\s\-\/&+]*match|advanced look[\s-]?ups?/i;
+const LOOKUPS = /\b[vxh]?[\s-]?look[\s-]?ups?\b|index[\s\-\/&+]*match/i;
 const PIVOTS = /pivot/i;
 const POWER_QUERY = /power\s?query/i;
 

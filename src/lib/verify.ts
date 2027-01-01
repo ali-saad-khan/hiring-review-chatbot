@@ -12,6 +12,28 @@ const REQUIRED: Partial<Record<DutyType, RegExp>> = {
   payroll_adjacent: /payroll|paychecks?|wages|time ?cards?|timesheets?|\b94[01]\b|w-?2/i,
 };
 
+// "Invoices" alone may be vendor bills: customer invoicing needs a customer, billing, or the act of issuing.
+const CUSTOMER_SIDE = /custom|client|sales|receivable|\ba\/?r\b|payer|counterpart|\bbill(s|ed|ing|ings)?\b|(creat|generat|issu|prepar|send|sent|submit|produc|rais)\w*.{0,30}invoic|invoicing/i;
+const PAYING_BILLS = /bill[\s-]?pay|procure[\s-]to[\s-]pay|(3|three)[\s-]?way|(approv|cod)\w*( and \w+)?( the)? invoices|vendor invoic|supplier invoic/i;
+const PAYROLL_OVERSIGHT = /^\W*(overs|supervis|review|evaluat|monitor)|payroll[\s-]?(related )?(journal|tax|audit|accrual|expense|report|provider)|payroll and \w+ report/i;
+const PAYROLL_ONLY_A_COST = /payroll costs?\b/i;
+
+/** Returns the duty type the quote supports, or null when it supports none. */
+export function dutyType(type: DutyType, quote: string): DutyType | null {
+  if (REQUIRED[type]?.test(quote) === false) return null;
+  if (type === 'invoicing_materials' || type === 'invoicing_unclear') {
+    return CUSTOMER_SIDE.test(quote) && !PAYING_BILLS.test(quote) ? type : null;
+  }
+  if (type === 'payroll_hands_on' || type === 'payroll_adjacent') {
+    if (PAYROLL_ONLY_A_COST.test(quote)) return null;
+    if (type === 'payroll_hands_on' && PAYROLL_OVERSIGHT.test(quote)) return 'payroll_adjacent';
+  }
+  return type;
+}
+
+// A technique named anywhere in the resume counts, even if the model skipped the line.
+const TECHNIQUE = /pivot[\s-]?(table|chart)|\b[vxh][\s-]?look[\s-]?up|index[\s\-\/&+]*match|power[\s-]?query/i;
+
 export const normalise = (s: string) =>
   s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
@@ -26,17 +48,20 @@ export function verify(facts: Facts, text: string): { facts: Facts; dropped: str
   return {
     facts: {
       ...facts,
-      jobs: facts.jobs.map((j) => ({ ...j, duties: j.duties.filter((d) => {
-          if (!real(d.quote)) return false;
-          if (REQUIRED[d.type]?.test(d.quote) === false) {
-            dropped.push(`${d.type} not supported by: ${d.quote}`);
-            return false;
-          }
-          return true;
+      jobs: facts.jobs.map((j) => ({
+        ...j,
+        duties: j.duties.flatMap((d) => {
+          if (!real(d.quote)) return [];
+          const type = dutyType(d.type, d.quote);
+          if (!type) dropped.push(`${d.type} not supported by: ${d.quote}`);
+          return type ? [{ ...d, type }] : [];
         }),
       })),
       degrees: facts.degrees.filter((d) => real(d.quote)),
-      excel: facts.excel.filter((e) => real(e.quote)),
+      excel: [
+        ...facts.excel.filter((e) => real(e.quote)),
+        ...text.split('\n').filter((line) => TECHNIQUE.test(line)).map((line) => ({ quote: line.trim(), kind: 'technique' as const })),
+      ],
     },
     dropped,
   };

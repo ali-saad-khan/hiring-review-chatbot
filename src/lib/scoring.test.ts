@@ -74,6 +74,7 @@ test('excel gate', () => {
   assert.equal(excelGate([{ quote: 'Proficient in Microsoft Excel', kind: 'generic' }]), 'Unverified');
   assert.equal(excelGate([{ quote: 'PivotTables, VLOOKUP', kind: 'technique' }]), 'Met');
   assert.equal(excelGate([{ quote: 'Power Query', kind: 'technique' }]), 'Met');
+  assert.equal(excelGate([{ quote: 'PivotTables and lookup functions', kind: 'technique' }]), 'Met');
   assert.equal(excelGate([{ quote: 'I do not use Excel', kind: 'does_not_use' }]), 'Documented mismatch');
 });
 
