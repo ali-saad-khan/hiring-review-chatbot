@@ -3,3 +3,7 @@ output/
 data/cache-trial/
 data/batch.log
 .env
+data/replaced/
+data/server.log
+PLAN.md
+RECORDING.md

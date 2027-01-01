@@ -17,6 +17,8 @@
 - The word check can miss a duty described in unusual language.
 - Two models share the extraction, so borderline judgements may differ slightly between them.
 - Keyword questions match the exact term.
+- Batch questions about negations or comparisons ("who has no…", "who has the most…") are declined.
+- Not built: reviewer corrections (the one optional item left out).
 
 ## Next
 OCR for scans; reviewer corrections with a change log; a hand-labelled sample to measure precision and recall per criterion; re-reading every Maybe and top-ranked resume with the stronger model.
