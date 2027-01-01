@@ -6,6 +6,7 @@ import { MODELS, RateLimited } from '@/lib/groq';
 import { readPdf } from '@/lib/pdf';
 
 export const maxDuration = 300;
+const ORDER = [MODELS[0], MODELS[2], MODELS[1]];
 
 export async function POST(request: Request) {
   const file = (await request.formData()).get('file');
@@ -26,7 +27,8 @@ export async function POST(request: Request) {
   if (!pdf.ok) return unreadable(pdf.reason);
 
   let retryAfter = 30;
-  for (const model of MODELS) {
+  // The smallest model mislabels duties more often, so it is only the last resort.
+  for (const model of ORDER) {
     try {
       const { facts } = await extractFacts(pdf.text, model);
       return Response.json({ record: { file: file.name, hash, model, text: pdf.text, facts } });

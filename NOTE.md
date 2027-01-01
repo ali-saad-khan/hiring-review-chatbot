@@ -7,7 +7,7 @@
 
 ## Accuracy
 - The model only extracts. Code applies the Scoring Rules and is unit tested against the examples in them.
-- A claim is discarded if its quote is not in the resume, or if the quote does not use the language of the duty (for example, "invoicing" tagged on a budgeting line). Testing showed the smallest model doing this, so it is not used for extraction.
+- A claim is discarded if its quote is not in the resume, or if the quote does not use the language of the duty (for example, "invoicing" tagged on a budgeting line). Testing showed the smallest model doing this, so none of the 162 was extracted with it; the live app uses it for a new upload only when the other two are out of free quota, and shows which model read each file.
 - Job titles and employer types prove nothing on their own.
 - Doubt is shown, not resolved silently: Maybe with the missing fact, Unverified gates, unreadable files listed apart.
 - Instructions hidden in a resume are flagged and have no route to the score.

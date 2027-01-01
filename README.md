@@ -41,7 +41,7 @@ The batch is resumable; results are cached in `data/cache` by file hash.
 
 ## Models and limits
 
-Open-weight models on Groq's free tier: `gpt-oss-120b` and `qwen3.8-27b` for extraction, `gpt-oss-20b` first for questions.
+Open-weight models on Groq's free tier: `gpt-oss-120b` and `qwen3.8-27b` for extraction, `gpt-oss-20b` first for questions and only as a last resort for extraction.
 The free tier has small per-minute and daily limits, so uploading many new resumes at once is slow: the app waits and retries.
 Files that were already processed load from the cache immediately.
 
